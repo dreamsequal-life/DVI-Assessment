@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decision Vitality Index - Dreams Equal Life</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        const DVIAssessment = () => {
+          const [step, setStep] = useState('intro');
+          const [answers, setAnswers] = useState({});
+          const [email, setEmail] = useState('');
+          const [name, setName] = useState('');
+          const [openResponses, setOpenResponses] = useState({ q19: '', q20: '' });
+          const [dviScore, setDviScore] = useState(null);
+
+          const questions = [
+            // Section 1: Cognitive Clarity
+            { id: 1, text: "I can clearly articulate the exact decision I'm trying to make.", section: "Cognitive Clarity" },
+            { id: 2, text: "I can define what success looks like for this decision.", section: "Cognitive Clarity" },
+            { id: 3, text: "I have separated facts from assumptions.", section: "Cognitive Clarity" },
+            { id: 4, text: "I understand the second- and third-order consequences of this choice.", section: "Cognitive Clarity" },
+            { id: 5, text: "I feel mentally organized rather than scattered.", section: "Cognitive Clarity" },
+            
+            // Section 2: Emotional Regulation
+            { id: 6, text: "My emotions feel proportionate to the situation.", section: "Emotional Regulation" },
+            { id: 7, text: "I am not making this decision to escape discomfort.", section: "Emotional Regulation" },
+            { id: 8, text: "I would make the same decision if I were calm and well-rested.", section: "Emotional Regulation" },
+            { id: 9, text: "I am not seeking validation through this decision.", section: "Emotional Regulation" },
+            { id: 10, text: "I am not reacting to fear, anger, or urgency.", section: "Emotional Regulation" },
+            
+            // Section 3: Bias & Distortion Risk
+            { id: 11, text: "I have actively considered the opposite viewpoint.", section: "Bias & Distortion Risk" },
+            { id: 12, text: "I am not overly attached to a preferred outcome.", section: "Bias & Distortion Risk" },
+            { id: 13, text: "I have considered what evidence would prove me wrong.", section: "Bias & Distortion Risk" },
+            { id: 14, text: "I am not escalating commitment due to sunk costs.", section: "Bias & Distortion Risk" },
+            { id: 15, text: "I would advise someone else objectively if they were in my position.", section: "Bias & Distortion Risk" },
+            
+            // Section 4: Cognitive Energy & Biological State
+            { id: 16, text: "I slept at least 7 hours in the past 24 hours.", section: "Cognitive Energy & Biological State" },
+            { id: 17, text: "My nutrition and hydration have been adequate today.", section: "Cognitive Energy & Biological State" },
+            { id: 18, text: "My stress levels are manageable and not overwhelming.", section: "Cognitive Energy & Biological State" },
+          ];
+
+          const handleAnswer = (questionId, value) => {
+            setAnswers({ ...answers, [questionId]: value });
+          };
+
+          const calculateDVI = () => {
+            // Cognitive Clarity (Prefrontal Strength): Q1-5
+            const clarityScore = [1, 2, 3, 4, 5].reduce((sum, q) => sum + (answers[q] ? 5 : 0), 0);
+            const prefrontalStrength = clarityScore;
+
+            // Emotional Regulation: Q6-10
+            const emotionalYes = [6, 7, 8, 9, 10].reduce((sum, q) => sum + (answers[q] ? 1 : 0), 0);
+            
+            // Bias Risk: Q11-15 (Yes = good, so No = bias)
+            const biasYes = [11, 12, 13, 14, 15].reduce((sum, q) => sum + (answers[q] ? 1 : 0), 0);
+            const biasScore = (5 - biasYes) * 5;
+            
+            // Energy State: Q16-18
+            const energyYes = [16, 17, 18].reduce((sum, q) => sum + (answers[q] ? 1 : 0), 0);
+            
+            // Stress Score calculation
+            const stressScore = (5 - emotionalYes) * 5 + (3 - energyYes) * 5;
+            
+            // DVI Formula
+            const dvi = (biasScore + stressScore) / (prefrontalStrength + 1);
+            
+            return {
+              dvi: dvi.toFixed(2),
+              clarityScore,
+              biasScore,
+              stressScore,
+              prefrontalStrength
+            };
+          };
+
+          const handleSubmit = async () => {
+            const scores = calculateDVI();
+            setDviScore(scores);
+            
+            // Send email via mailto (opens email client)
+            const formData = {
+              name,
+              email,
+              dvi: scores.dvi,
+              clarityScore: scores.clarityScore,
+              biasScore: scores.biasScore,
+              stressScore: scores.stressScore,
+              prefrontalStrength: scores.prefrontalStrength,
+              q19: openResponses.q19,
+              q20: openResponses.q20,
+              timestamp: new Date().toISOString()
+            };
+            
+            // Create email body
+            const emailBody = `
+DVI ASSESSMENT SUBMISSION
+========================
+
+Name: ${name}
+Email: ${email}
+Date: ${new Date().toLocaleString()}
+
+DVI SCORE: ${scores.dvi}
+
+Score Breakdown:
+- Prefrontal Strength: ${scores.prefrontalStrength}/25
+- Bias Score: ${scores.biasScore}/25
+- Stress Score: ${scores.stressScore}/40
+
+Context Questions:
+------------------
+Q19: What is the specific decision you are facing right now?
+${openResponses.q19}
+
+Q20: What is the biggest fear or uncertainty influencing this decision?
+${openResponses.q20}
+
+Individual Answers:
+------------------
+${questions.map(q => `Q${q.id}: ${answers[q.id] ? 'Yes' : 'No'}`).join('\n')}
+            `.trim();
+            
+            // Open email client
+            window.location.href = `mailto:dreamsequallife@gmail.com?subject=DVI Assessment - ${name} (Score: ${scores.dvi})&body=${encodeURIComponent(emailBody)}`;
+            
+            setStep('results');
+          };
+
+          const getInterpretation = (dvi) => {
+            const score = parseFloat(dvi);
+            if (score <= 0.9) {
+              return {
+                tier: "Elite Stability",
+                color: "border-green-500",
+                textColor: "text-green-700",
+                bgColor: "bg-green-50",
+                description: "Your decision-making shows exceptional stability under pressure. You demonstrate strong prefrontal control, minimal bias distortion, and effective stress management.",
+                insight: "You're operating at peak cognitive performance. However, even elite performers benefit from structured frameworks to maintain this edge during high-stakes decisions."
+              };
+            } else if (score <= 1.4) {
+              return {
+                tier: "Functional Vulnerability",
+                color: "border-yellow-500",
+                textColor: "text-yellow-700",
+                bgColor: "bg-yellow-50",
+                description: "Your decision-making is functional but shows vulnerability points. Under increased pressure, cognitive biases or stress may begin to compromise your judgment.",
+                insight: "You're at a critical threshold. Small interventions now can prevent compounding decision errors during high-pressure periods."
+              };
+            } else if (score <= 2.0) {
+              return {
+                tier: "Compounding Risk",
+                color: "border-orange-500",
+                textColor: "text-orange-700",
+                bgColor: "bg-orange-50",
+                description: "Your current decision-making shows significant instability. Cognitive biases, emotional reactivity, or depleted mental resources are creating compounding risk.",
+                insight: "You're in the danger zone where poor decisions cascade. Each compromised choice increases the likelihood of further errors. Immediate intervention is critical."
+              };
+            } else {
+              return {
+                tier: "Executive Volatility Risk",
+                color: "border-red-500",
+                textColor: "text-red-700",
+                bgColor: "bg-red-50",
+                description: "Your decision-making is in a critical state. Severe cognitive instability, emotional dysregulation, or biological depletion is creating acute risk for high-cost errors.",
+                insight: "You're operating in crisis mode. Every decision carries elevated risk. Without immediate intervention, the cost of continued volatility will compound exponentially."
+              };
+            }
+          };
+
+          const renderIntro = () => (
+            <div className="max-w-3xl mx-auto p-8">
+              <div className="text-center mb-8">
+                <h1 className="text-4xl font-bold mb-2" style={{ color: '#ffd814' }}>Decision Vitality Index</h1>
+                <p className="text-xl text-gray-600">Measure Your Cognitive Performance Under Pressure</p>
+              </div>
+              
+              <div className="bg-white rounded-lg shadow-lg p-8 mb-6">
+                <h2 className="text-2xl font-semibold mb-4">What is the DVI?</h2>
+                <p className="text-gray-700 mb-4">
+                  The Decision Vitality Index measures the <strong>instability of cognitive performance under pressure</strong>. 
+                  It reveals how stress, bias, and depleted mental resources compromise your decision-making in critical moments.
+                </p>
+                
+                <div className="grid grid-cols-2 gap-4 my-6">
+                  <div className="border-l-4 border-green-500 pl-4">
+                    <div className="font-semibold text-green-700">Low DVI (0.5-0.9)</div>
+                    <div className="text-sm text-gray-600">Elite stability, adaptive thinking</div>
+                  </div>
+                  <div className="border-l-4 border-red-500 pl-4">
+                    <div className="font-semibold text-red-700">High DVI (2.0+)</div>
+                    <div className="text-sm text-gray-600">Reactive, stress-driven decisions</div>
+                  </div>
+                </div>
+                
+                <p className="text-gray-700 mb-6">
+                  This assessment takes 5-7 minutes and evaluates four critical dimensions: cognitive clarity, emotional regulation, 
+                  bias awareness, and biological state.
+                </p>
+                
+                <button
+                  onClick={() => setStep('assessment')}
+                  className="w-full py-3 px-6 text-black font-semibold rounded-lg hover:opacity-90 transition"
+                  style={{ backgroundColor: '#ffd814' }}
+                >
+                  Start Assessment
+                </button>
+              </div>
+              
+              <div className="text-center text-sm text-gray-500">
+                <p>By Dreams Equal Life</p>
+              </div>
+            </div>
+          );
+
+          const renderAssessment = () => {
+            const currentSection = questions[0].section;
+            let sectionStart = 0;
+            const sections = [];
+            
+            questions.forEach((q, index) => {
+              if (index === 0 || q.section !== questions[index - 1].section) {
+                if (index > 0) {
+                  sections.push({ 
+                    name: questions[sectionStart].section, 
+                    questions: questions.slice(sectionStart, index) 
+                  });
+                }
+                sectionStart = index;
+              }
+            });
+            sections.push({ 
+              name: questions[sectionStart].section, 
+              questions: questions.slice(sectionStart) 
+            });
+
+            const allAnswered = questions.every(q => answers[q.id] !== undefined);
+
+            return (
+              <div className="max-w-4xl mx-auto p-8">
+                <div className="mb-8">
+                  <h1 className="text-3xl font-bold mb-2" style={{ color: '#ffd814' }}>Decision Vitality Assessment</h1>
+                  <p className="text-gray-600">Answer honestly based on your current state</p>
+                </div>
+
+                {sections.map((section, sIdx) => (
+                  <div key={sIdx} className="bg-white rounded-lg shadow-lg p-6 mb-6">
+                    <h2 className="text-xl font-semibold mb-4 pb-2 border-b">{section.name}</h2>
+                    {section.questions.map((question) => (
+                      <div key={question.id} className="mb-6 last:mb-0">
+                        <p className="text-gray-800 mb-3 font-medium">{question.id}. {question.text}</p>
+                        <div className="flex gap-4">
+                          <button
+                            onClick={() => handleAnswer(question.id, true)}
+                            className={`flex-1 py-2 px-4 rounded-lg font-semibold transition ${
+                              answers[question.id] === true
+                                ? 'bg-green-500 text-white'
+                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            }`}
+                          >
+                            Yes
+                          </button>
+                          <button
+                            onClick={() => handleAnswer(question.id, false)}
+                            className={`flex-1 py-2 px-4 rounded-lg font-semibold transition ${
+                              answers[question.id] === false
+                                ? 'bg-red-500 text-white'
+                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            }`}
+                          >
+                            No
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+
+                <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+                  <h2 className="text-xl font-semibold mb-4 pb-2 border-b">Context Awareness</h2>
+                  
+                  <div className="mb-6">
+                    <label className="block text-gray-800 mb-2 font-medium">
+                      19. What is the specific decision you are facing right now?
+                    </label>
+                    <textarea
+                      value={openResponses.q19}
+                      onChange={(e) => setOpenResponses({ ...openResponses, q19: e.target.value })}
+                      className="w-full p-3 border border-gray-300 rounded-lg"
+                      rows="3"
+                      placeholder="Describe your decision in 1-3 sentences..."
+                    />
+                  </div>
+
+                  <div className="mb-6">
+                    <label className="block text-gray-800 mb-2 font-medium">
+                      20. What is the biggest fear or uncertainty influencing this decision?
+                    </label>
+                    <textarea
+                      value={openResponses.q20}
+                      onChange={(e) => setOpenResponses({ ...openResponses, q20: e.target.value })}
+                      className="w-full p-3 border border-gray-300 rounded-lg"
+                      rows="3"
+                      placeholder="Share your primary concern..."
+                    />
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-lg shadow-lg p-6">
+                  <h2 className="text-xl font-semibold mb-4">Get Your Results</h2>
+                  <div className="mb-4">
+                    <label className="block text-gray-700 mb-2 font-medium">Name</label>
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full p-3 border border-gray-300 rounded-lg"
+                      placeholder="Your name"
+                    />
+                  </div>
+                  <div className="mb-6">
+                    <label className="block text-gray-700 mb-2 font-medium">Email</label>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full p-3 border border-gray-300 rounded-lg"
+                      placeholder="your@email.com"
+                    />
+                  </div>
+                  
+                  <button
+                    onClick={handleSubmit}
+                    disabled={!allAnswered || !email || !name || !openResponses.q19 || !openResponses.q20}
+                    className={`w-full py-3 px-6 font-semibold rounded-lg transition ${
+                      allAnswered && email && name && openResponses.q19 && openResponses.q20
+                        ? 'text-black hover:opacity-90'
+                        : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                    }`}
+                    style={allAnswered && email && name && openResponses.q19 && openResponses.q20 ? { backgroundColor: '#ffd814' } : {}}
+                  >
+                    Calculate My DVI
+                  </button>
+                </div>
+              </div>
+            );
+          };
+
+          const renderResults = () => {
+            const interpretation = getInterpretation(dviScore.dvi);
+            
+            return (
+              <div className="max-w-4xl mx-auto p-8">
+                <div className="text-center mb-8">
+                  <h1 className="text-4xl font-bold mb-2" style={{ color: '#ffd814' }}>Your DVI Results</h1>
+                  <p className="text-xl text-gray-600">{name}</p>
+                </div>
+
+                <div className={`${interpretation.bgColor} rounded-lg shadow-xl p-8 mb-6 border-l-8 ${interpretation.color}`}>
+                  <div className="text-center mb-6">
+                    <div className="text-6xl font-bold mb-2" style={{ color: '#ffd814' }}>{dviScore.dvi}</div>
+                    <div className={`text-2xl font-semibold ${interpretation.textColor}`}>{interpretation.tier}</div>
+                  </div>
+                  
+                  <div className="mb-6">
+                    <h3 className="font-semibold text-lg mb-2">What This Means:</h3>
+                    <p className="text-gray-700">{interpretation.description}</p>
+                  </div>
+                  
+                  <div className={`${interpretation.bgColor} border-l-4 ${interpretation.color} pl-4 py-3`}>
+                    <p className="text-gray-800 font-medium">{interpretation.insight}</p>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+                  <h3 className="text-xl font-semibold mb-4">Score Breakdown</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="border-l-4 border-blue-500 pl-4">
+                      <div className="text-sm text-gray-600">Prefrontal Strength</div>
+                      <div className="text-2xl font-bold text-blue-700">{dviScore.prefrontalStrength}</div>
+                    </div>
+                    <div className="border-l-4 border-purple-500 pl-4">
+                      <div className="text-sm text-gray-600">Bias Score</div>
+                      <div className="text-2xl font-bold text-purple-700">{dviScore.biasScore}</div>
+                    </div>
+                    <div className="border-l-4 border-orange-500 pl-4">
+                      <div className="text-sm text-gray-600">Stress Score</div>
+                      <div className="text-2xl font-bold text-orange-700">{dviScore.stressScore}</div>
+                    </div>
+                    <div className="border-l-4 pl-4" style={{ borderColor: '#ffd814' }}>
+                      <div className="text-sm text-gray-600">Overall DVI</div>
+                      <div className="text-2xl font-bold" style={{ color: '#ffd814' }}>{dviScore.dvi}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-gradient-to-r from-gray-900 to-gray-800 rounded-lg shadow-xl p-8 text-white">
+                  <h3 className="text-2xl font-bold mb-3">What Happens Next?</h3>
+                  <p className="mb-6 text-gray-300">
+                    Your DVI score reveals where cognitive instability is compromising your decision-making. 
+                    A <strong>Cognitive Audit</strong> gives you the complete diagnostic framework and precise intervention strategy 
+                    to eliminate volatility at its source.
+                  </p>
+                  
+                  <div className="bg-white/10 rounded-lg p-4 mb-6">
+                    <div className="font-semibold mb-2">In Your Cognitive Audit You'll Discover:</div>
+                    <ul className="space-y-2 text-gray-200">
+                      <li>✓ The specific bias patterns creating decision errors</li>
+                      <li>✓ Your cognitive vulnerability map under different stress conditions</li>
+                      <li>✓ Personalized protocols to stabilize performance in high-stakes moments</li>
+                      <li>✓ The exact triggers that compromise your executive function</li>
+                    </ul>
+                  </div>
+
+                  <a
+                    href="https://book.squareup.com/appointments/hl9o08546htu3p/location/LKWY930A180E4?buttonTextColor=000000&color=ffd814&locale=en&referrer=so&service_id=7EUXJZJOAUHS2EBETZQYZ3R6"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block w-full text-center py-4 px-6 text-black font-bold rounded-lg hover:opacity-90 transition text-lg"
+                    style={{ backgroundColor: '#ffd814' }}
+                  >
+                    Book Your Cognitive Audit
+                  </a>
+                  
+                  <p className="text-center text-sm text-gray-400 mt-4">
+                    Limited availability • Results-driven framework • Executive-level precision
+                  </p>
+                </div>
+
+                <div className="text-center mt-8 text-gray-500">
+                  <p className="text-sm">Dreams Equal Life • Cognitive Performance Optimization</p>
+                </div>
+              </div>
+            );
+          };
+
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-8">
+              {step === 'intro' && renderIntro()}
+              {step === 'assessment' && renderAssessment()}
+              {step === 'results' && renderResults()}
+            </div>
+          );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<DVIAssessment />);
+    </script>
+</body>
+</html>
